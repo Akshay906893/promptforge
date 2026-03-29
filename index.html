@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PromptForge — AI Text & Image Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #09090f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a38;
+    --accent: #7c5cfc;
+    --accent2: #fc5c7d;
+    --accent3: #5cf8d0;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --success: #5cf8d0;
+    --warning: #fcd05c;
+    --error: #fc5c5c;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 10% 20%, rgba(124,92,252,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 90% 80%, rgba(252,92,125,0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 50% 50%, rgba(92,248,208,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Header */
+  header {
+    padding: 36px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 5px 12px;
+    background: rgba(124,92,252,0.15);
+    border: 1px solid rgba(124,92,252,0.3);
+    border-radius: 20px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  /* API Key Banner */
+  .api-banner {
+    background: rgba(92,248,208,0.06);
+    border: 1px solid rgba(92,248,208,0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 24px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .api-banner .icon { font-size: 20px; }
+
+  .api-banner-text { flex: 1; }
+  .api-banner-text strong { color: var(--accent3); font-size: 14px; }
+  .api-banner-text p { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .api-key-input-wrap { display: flex; gap: 8px; align-items: center; }
+
+  .api-key-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-key-input:focus { border-color: var(--accent3); }
+
+  .btn-sm {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .btn-sm.primary {
+    background: var(--accent3);
+    color: #09090f;
+  }
+  .btn-sm.primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  /* Tab Nav */
+  .tab-nav {
+    display: flex;
+    gap: 4px;
+    margin: 30px 0 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+    width: fit-content;
+  }
+
+  .tab-btn {
+    padding: 10px 24px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--accent), rgba(124,92,252,0.6));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(124,92,252,0.3);
+  }
+
+  .tab-btn:not(.active):hover { color: var(--text); background: var(--surface2); }
+
+  /* Panels */
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* Textarea */
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    min-height: 120px;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,92,252,0.1);
+  }
+
+  /* Select */
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236b6b80' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+    transition: border-color 0.2s;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* Controls row */
+  .controls-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.25s;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.2s;
+  }
+  .btn:hover::after { background: rgba(255,255,255,0.06); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5a3fd6);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(124,92,252,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,92,252,0.45); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--success), #3dbfa0);
+    color: #09090f;
+    box-shadow: 0 4px 20px rgba(92,248,208,0.3);
+  }
+  .btn-success:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(92,248,208,0.4); }
+  .btn-success:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-danger {
+    background: linear-gradient(135deg, var(--accent2), #d63f60);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(252,92,125,0.3);
+  }
+  .btn-danger:hover { transform: translateY(-2px); }
+
+  /* Enhanced prompt box */
+  .enhanced-box {
+    background: rgba(124,92,252,0.07);
+    border: 1px solid rgba(124,92,252,0.25);
+    border-radius: 12px;
+    padding: 18px;
+    margin-top: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    position: relative;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .enhanced-box .label {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(124,92,252,0.15);
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+
+  /* Analysis tags */
+  .analysis-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .tag {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 400;
+  }
+
+  .tag-tone { background: rgba(124,92,252,0.15); color: var(--accent); border: 1px solid rgba(124,92,252,0.2); }
+  .tag-intent { background: rgba(252,92,125,0.15); color: var(--accent2); border: 1px solid rgba(252,92,125,0.2); }
+  .tag-style { background: rgba(92,248,208,0.15); color: var(--accent3); border: 1px solid rgba(92,248,208,0.2); }
+  .tag-mood { background: rgba(252,208,92,0.15); color: var(--warning); border: 1px solid rgba(252,208,92,0.2); }
+
+  /* Image grid */
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .image-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    group: true;
+  }
+
+  .image-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+
+  .image-card img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+  }
+
+  .image-card-footer {
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .download-btn {
+    background: rgba(124,92,252,0.15);
+    border: 1px solid rgba(124,92,252,0.2);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.2s;
+  }
+  .download-btn:hover { background: rgba(124,92,252,0.3); }
+
+  /* Image upload */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(124,92,252,0.05);
+  }
+
+  .upload-zone input { display: none; }
+
+  .upload-icon { font-size: 40px; margin-bottom: 14px; display: block; }
+  .upload-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .upload-sub { font-size: 13px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  .upload-preview {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 12px;
+    margin-top: 16px;
+    display: none;
+    object-fit: contain;
+  }
+
+  /* Analysis result */
+  .analysis-result {
+    display: none;
+    margin-top: 16px;
+  }
+
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .analysis-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .analysis-item .key {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .analysis-item .val {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Loading */
+  .loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 14px 0;
+  }
+
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .status-bar.info { background: rgba(124,92,252,0.1); border: 1px solid rgba(124,92,252,0.2); color: var(--accent); }
+  .status-bar.success { background: rgba(92,248,208,0.1); border: 1px solid rgba(92,248,208,0.2); color: var(--accent3); }
+  .status-bar.error { background: rgba(252,92,92,0.1); border: 1px solid rgba(252,92,92,0.2); color: var(--error); }
+  .status-bar.warning { background: rgba(252,208,92,0.1); border: 1px solid rgba(252,208,92,0.2); color: var(--warning); }
+
+  /* Approval section */
+  .approval-section {
+    display: none;
+    background: rgba(92,248,208,0.05);
+    border: 1px solid rgba(92,248,208,0.2);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 16px;
+  }
+
+  .approval-section .approval-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent3);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .approval-section .approval-note {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 16px;
+  }
+
+  .approval-actions { display: flex; gap: 12px; }
+
+  /* Image style selector */
+  .style-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .style-pill {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+
+  .style-pill:hover { border-color: var(--accent); color: var(--text); }
+  .style-pill.active { background: rgba(124,92,252,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* Progress bar */
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 14px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* Editable enhanced prompt */
+  .enhanced-editable {
+    width: 100%;
+    background: rgba(124,92,252,0.05);
+    border: 1px solid rgba(124,92,252,0.25);
+    border-radius: 10px;
+    padding: 14px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    min-height: 90px;
+    transition: border-color 0.2s;
+  }
+  .enhanced-editable:focus { border-color: var(--accent); }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    margin-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .footer-links { display: flex; gap: 20px; }
+  .footer-links a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--accent); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .tab-btn { padding: 8px 16px; font-size: 13px; }
+    .approval-actions { flex-direction: column; }
+    .controls-row { flex-direction: column; align-items: flex-start; }
+  }
+
+  /* Placeholder images (gradient placeholders for demo) */
+  .img-placeholder {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .img-placeholder span {
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .model-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .model-pill {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    transition: all 0.2s;
+  }
+  .model-pill.active { border-color: var(--accent2); color: var(--accent2); background: rgba(252,92,125,0.1); }
+  .model-pill:hover:not(.active) { border-color: var(--border); color: var(--text); }
+
+  .note-box {
+    background: rgba(252,208,92,0.06);
+    border: 1px solid rgba(252,208,92,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    color: var(--warning);
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .section-divider::before, .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Image variation count */
+  .count-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+  }
+
+  .count-btn {
+    width: 24px;
+    height: 24px;
+    background: var(--border);
+    border: none;
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+    transition: background 0.2s;
+  }
+  .count-btn:hover { background: var(--accent); }
+
+  .count-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .count-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">PromptForge</div>
+        <div class="logo-sub">AI Text & Image Studio</div>
+      </div>
+    </div>
+    <div class="badge">v1.0 · Multi-API</div>
+  </header>
+
+  <!-- API Key Setup -->
+  <div class="api-banner">
+    <div class="icon">🔑</div>
+    <div class="api-banner-text">
+      <strong>Anthropic API Key Required</strong>
+      <p>Enter your API key to power text analysis + enhancement (Claude). For image generation, use Pollinations.ai (free, no key needed).</p>
+    </div>
+    <div class="api-key-input-wrap">
+      <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-..." />
+      <button class="btn-sm primary" onclick="saveApiKey()">Save Key</button>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('text')">
+      ✏️ Text Workflow
+    </button>
+    <button class="tab-btn" onclick="switchTab('image')">
+      🖼️ Image Workflow
+    </button>
+  </div>
+
+  <!-- ===== TEXT WORKFLOW PANEL ===== -->
+  <div class="panel active" id="panel-text">
+
+    <!-- Step 1: Input -->
+    <div class="card">
+      <div class="card-title"><span class="step-badge">1</span> Enter Your Prompt</div>
+      <textarea id="userPrompt" placeholder="Describe what you want to create... e.g. 'a serene mountain lake at sunset with reflections of pine trees'" rows="5"></textarea>
+      <div class="controls-row">
+        <select id="purposeSelect">
+          <option value="general">General image</option>
+          <option value="portrait">Portrait / Person</option>
+          <option value="landscape">Landscape / Nature</option>
+          <option value="product">Product / Commercial</option>
+          <option value="abstract">Abstract / Artistic</option>
+          <option value="architecture">Architecture</option>
+          <option value="fantasy">Fantasy / Sci-Fi</option>
+        </select>
+        <button class="btn btn-primary" onclick="analyzeAndEnhance()" id="enhanceBtn">
+          ✨ Analyze & Enhance Prompt
+        </button>
+      </div>
+      <div id="enhanceLoading" style="display:none;" class="loading"><div class="spinner"></div> Analyzing tone, intent & requirements via Claude...</div>
+      <div class="progress-track" id="enhanceProgress"><div class="progress-fill" id="enhanceFill" style="width:0%"></div></div>
+    </div>
+
+    <!-- Step 2: Analysis + Enhanced Prompt -->
+    <div class="card" id="analysisCard" style="display:none;">
+      <div class="card-title"><span class="step-badge">2</span> NLP Analysis + Enhanced Prompt</div>
+
+      <div style="margin-bottom: 14px;">
+        <div style="font-size:12px; color: var(--muted); font-family: 'Space Mono', monospace; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Detected Attributes</div>
+        <div class="analysis-tags" id="analysisTags"></div>
+      </div>
+
+      <div style="font-size:12px; color: var(--muted); font-family: 'Space Mono', monospace; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Enhanced Prompt (editable)</div>
+      <textarea class="enhanced-editable" id="enhancedPrompt"></textarea>
+
+      <!-- Approval -->
+      <div class="approval-section" id="approvalSection" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="approval-title">✅ Approve to Generate</div>
+        <div class="approval-note">Review the enhanced prompt above. Edit if needed, then approve to generate images.</div>
+        <div class="approval-actions">
+          <button class="btn btn-success" onclick="approveAndGenerate()" id="approveBtn">
+            🚀 Approve & Generate Images
+          </button>
+          <button class="btn btn-secondary" onclick="reEnhance()">
+            🔄 Re-Enhance
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Image Style -->
+    <div class="card" id="styleCard" style="display:none;">
+      <div class="card-title"><span class="step-badge">3</span> Image Style & Count</div>
+      <div class="style-pills" id="stylePills">
+        <div class="style-pill active" data-style="photorealistic">📷 Photorealistic</div>
+        <div class="style-pill" data-style="digital art">🎨 Digital Art</div>
+        <div class="style-pill" data-style="oil painting">🖌️ Oil Painting</div>
+        <div class="style-pill" data-style="watercolor">💧 Watercolor</div>
+        <div class="style-pill" data-style="concept art">🌌 Concept Art</div>
+        <div class="style-pill" data-style="anime">⛩️ Anime</div>
+        <div class="style-pill" data-style="cinematic">🎬 Cinematic</div>
+        <div class="style-pill" data-style="minimalist">⬜ Minimalist</div>
+      </div>
+      <div style="margin-top:16px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+        <div class="count-control">
+          <button class="count-btn" onclick="changeCount(-1)">−</button>
+          <div class="count-val" id="countVal">2</div>
+          <button class="count-btn" onclick="changeCount(1)">+</button>
+          <div class="count-label">images</div>
+        </div>
+        <div style="font-size:12px; color:var(--muted); font-family:'Space Mono',monospace;">via Pollinations.ai (free)</div>
+      </div>
+    </div>
+
+    <!-- Step 4: Generated Images -->
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="card-title"><span class="step-badge">4</span> Generated Images</div>
+      <div id="generateLoading" style="display:none;" class="loading"><div class="spinner"></div> Generating images via Pollinations.ai...</div>
+      <div class="image-grid" id="textImageGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- ===== IMAGE WORKFLOW PANEL ===== -->
+  <div class="panel" id="panel-image">
+
+    <!-- Step 1: Upload -->
+    <div class="card">
+      <div class="card-title"><span class="step-badge">1</span> Upload Your Image</div>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)" />
+        <span class="upload-icon">📁</span>
+        <div class="upload-title">Drop image here or click to upload</div>
+        <div class="upload-sub">Supports JPG, PNG, WebP, GIF · Max 10MB</div>
+      </div>
+      <img id="uploadPreview" class="upload-preview" alt="Preview" />
+      <div class="controls-row" style="margin-top:16px;">
+        <button class="btn btn-primary" onclick="analyzeImage()" id="analyzeBtn" disabled>
+          🔍 Analyze Image with Claude
+        </button>
+      </div>
+      <div id="analyzeLoading" style="display:none;" class="loading"><div class="spinner"></div> Analyzing objects, theme, style, mood...</div>
+    </div>
+
+    <!-- Step 2: Analysis Result -->
+    <div class="analysis-result card" id="imageAnalysisCard">
+      <div class="card-title"><span class="step-badge">2</span> Image Analysis</div>
+
+      <div class="analysis-grid" id="analysisGrid"></div>
+
+      <div style="margin-top:16px;">
+        <div style="font-size:12px; color: var(--muted); font-family: 'Space Mono', monospace; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">AI Caption</div>
+        <div class="enhanced-box" id="imageCaption" style="font-size:14px;"></div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div style="font-size:12px; color: var(--muted); font-family: 'Space Mono', monospace; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">Generated Variation Prompt (editable)</div>
+        <textarea class="enhanced-editable" id="variationPrompt" rows="3"></textarea>
+      </div>
+    </div>
+
+    <!-- Step 3: Variation Style + Generate -->
+    <div class="card" id="varStyleCard" style="display:none;">
+      <div class="card-title"><span class="step-badge">3</span> Variation Style</div>
+      <div class="style-pills" id="varStylePills">
+        <div class="style-pill active" data-style="similar style">🪞 Similar Style</div>
+        <div class="style-pill" data-style="photorealistic version">📷 Photorealistic</div>
+        <div class="style-pill" data-style="oil painting version">🖌️ Oil Painting</div>
+        <div class="style-pill" data-style="anime style">⛩️ Anime Style</div>
+        <div class="style-pill" data-style="sketch pencil drawing">✏️ Sketch</div>
+        <div class="style-pill" data-style="neon cyberpunk">🔮 Cyberpunk</div>
+      </div>
+      <div style="margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-success" onclick="generateVariations()" id="varBtn">
+          🎨 Generate Variations
+        </button>
+        <div class="count-control">
+          <button class="count-btn" onclick="changeVarCount(-1)">−</button>
+          <div class="count-val" id="varCountVal">3</div>
+          <button class="count-btn" onclick="changeVarCount(1)">+</button>
+          <div class="count-label">variations</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Variations -->
+    <div class="card" id="variationsCard" style="display:none;">
+      <div class="card-title"><span class="step-badge">4</span> Image Variations</div>
+      <div id="varLoading" style="display:none;" class="loading"><div class="spinner"></div> Generating variations...</div>
+      <div class="image-grid" id="variationGrid"></div>
+    </div>
+
+  </div>
+
+  <footer>
+    <div>PromptForge · Built with Claude API + Pollinations.ai</div>
+    <div class="footer-links">
+      <a href="https://docs.anthropic.com" target="_blank">Anthropic Docs</a>
+      <a href="https://pollinations.ai" target="_blank">Pollinations.ai</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let apiKey = localStorage.getItem('pf_api_key') || '';
+let imageCount = 2;
+let varCount = 3;
+let selectedStyle = 'photorealistic';
+let selectedVarStyle = 'similar style';
+let uploadedImageBase64 = null;
+let uploadedImageType = null;
+
+// Restore API key if saved
+if (apiKey) document.getElementById('apiKeyInput').value = apiKey;
+
+// ============================================================
+// API KEY
+// ============================================================
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    alert('Please enter a valid Anthropic API key starting with sk-ant-');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('pf_api_key', apiKey);
+  showToast('API key saved ✓');
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['text','image'][i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ============================================================
+// COUNT CONTROLS
+// ============================================================
+function changeCount(d) {
+  imageCount = Math.max(1, Math.min(4, imageCount + d));
+  document.getElementById('countVal').textContent = imageCount;
+}
+function changeVarCount(d) {
+  varCount = Math.max(1, Math.min(4, varCount + d));
+  document.getElementById('varCountVal').textContent = varCount;
+}
+
+// ============================================================
+// STYLE PILLS
+// ============================================================
+document.querySelectorAll('#stylePills .style-pill').forEach(pill => {
+  pill.onclick = () => {
+    document.querySelectorAll('#stylePills .style-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedStyle = pill.dataset.style;
+  };
+});
+document.querySelectorAll('#varStylePills .style-pill').forEach(pill => {
+  pill.onclick = () => {
+    document.querySelectorAll('#varStylePills .style-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedVarStyle = pill.dataset.style;
+  };
+});
+
+// ============================================================
+// CLAUDE API CALL
+// ============================================================
+async function callClaude(systemPrompt, userMessage, imageData = null, imageType = null) {
+  if (!apiKey) {
+    alert('Please enter and save your Anthropic API key first.');
+    throw new Error('No API key');
+  }
+
+  const userContent = imageData
+    ? [
+        { type: 'image', source: { type: 'base64', media_type: imageType, data: imageData } },
+        { type: 'text', text: userMessage }
+      ]
+    : userMessage;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1024,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userContent }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error?.message || 'API error');
+  }
+
+  const data = await response.json();
+  return data.content.find(c => c.type === 'text')?.text || '';
+}
+
+// ============================================================
+// TEXT WORKFLOW: ANALYZE & ENHANCE
+// ============================================================
+async function analyzeAndEnhance() {
+  const prompt = document.getElementById('userPrompt').value.trim();
+  if (!prompt) { alert('Please enter a text prompt first.'); return; }
+
+  const btn = document.getElementById('enhanceBtn');
+  const loading = document.getElementById('enhanceLoading');
+  const progress = document.getElementById('enhanceProgress');
+  const fill = document.getElementById('enhanceFill');
+
+  btn.disabled = true;
+  loading.style.display = 'flex';
+  progress.style.display = 'block';
+
+  // Animate progress
+  let pct = 0;
+  const timer = setInterval(() => { pct = Math.min(pct + 3, 85); fill.style.width = pct + '%'; }, 100);
+
+  try {
+    const purpose = document.getElementById('purposeSelect').value;
+
+    const system = `You are an expert prompt engineer and NLP analyst specializing in image generation prompts. 
+Analyze text prompts and return a JSON object ONLY with no markdown, no backticks, no preamble. 
+Respond with EXACTLY this JSON structure:
+{
+  "tone": "string (e.g. serene, dramatic, playful, dark)",
+  "intent": "string (e.g. landscape photography, portrait art, product showcase)",
+  "mood": "string (e.g. peaceful, energetic, mysterious, joyful)",
+  "style": "string (e.g. cinematic, painterly, minimalist, editorial)",
+  "keywords": ["array", "of", "key", "visual", "elements"],
+  "enhanced_prompt": "string - a richly detailed, improved version of the user's prompt for image generation. Add lighting details, artistic style cues, composition hints, color palette descriptions, and technical quality modifiers. Make it 2-4 sentences."
+}`;
+
+    const userMsg = `Analyze this prompt for a ${purpose} image and enhance it:\n\n"${prompt}"`;
+    const raw = await callClaude(system, userMsg);
+
+    clearInterval(timer);
+    fill.style.width = '100%';
+
+    let parsed;
+    try {
+      // Strip any accidental markdown fences
+      const clean = raw.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      throw new Error('Could not parse Claude response. Please try again.');
+    }
+
+    // Show analysis card
+    const tagsEl = document.getElementById('analysisTags');
+    tagsEl.innerHTML = `
+      <span class="tag tag-tone">🎭 ${parsed.tone || 'N/A'}</span>
+      <span class="tag tag-intent">🎯 ${parsed.intent || 'N/A'}</span>
+      <span class="tag tag-mood">🌊 ${parsed.mood || 'N/A'}</span>
+      <span class="tag tag-style">🎨 ${parsed.style || 'N/A'}</span>
+      ${(parsed.keywords || []).map(k => `<span class="tag tag-mood">${k}</span>`).join('')}
+    `;
+
+    document.getElementById('enhancedPrompt').value = parsed.enhanced_prompt || '';
+
+    document.getElementById('analysisCard').style.display = 'block';
+    document.getElementById('approvalSection').style.display = 'flex';
+    document.getElementById('styleCard').style.display = 'none';
+    document.getElementById('resultCard').style.display = 'none';
+
+    document.getElementById('analysisCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (e) {
+    clearInterval(timer);
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    loading.style.display = 'none';
+    setTimeout(() => { progress.style.display = 'none'; fill.style.width = '0%'; }, 600);
+  }
+}
+
+function reEnhance() {
+  document.getElementById('analysisCard').style.display = 'none';
+  document.getElementById('styleCard').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'none';
+  analyzeAndEnhance();
+}
+
+// ============================================================
+// TEXT WORKFLOW: APPROVE & GENERATE
+// ============================================================
+function approveAndGenerate() {
+  document.getElementById('styleCard').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'block';
+  document.getElementById('styleCard').scrollIntoView({ behavior: 'smooth' });
+  generateImages();
+}
+
+async function generateImages() {
+  const enhancedPrompt = document.getElementById('enhancedPrompt').value.trim();
+  if (!enhancedPrompt) return;
+
+  const loading = document.getElementById('generateLoading');
+  const grid = document.getElementById('textImageGrid');
+  const btn = document.getElementById('approveBtn');
+
+  btn.disabled = true;
+  loading.style.display = 'flex';
+  grid.innerHTML = '';
+
+  const fullPrompt = `${enhancedPrompt}, ${selectedStyle}, highly detailed, 8k quality`;
+
+  // Generate images using Pollinations.ai (free, no key needed)
+  const images = [];
+  for (let i = 0; i < imageCount; i++) {
+    const seed = Math.floor(Math.random() * 999999) + i * 12345;
+    const encodedPrompt = encodeURIComponent(fullPrompt);
+    const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?seed=${seed}&width=512&height=512&nologo=true&model=flux`;
+    images.push({ url, seed, index: i + 1 });
+  }
+
+  loading.style.display = 'none';
+
+  images.forEach(({ url, seed, index }) => {
+    const card = document.createElement('div');
+    card.className = 'image-card';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = `Generated image ${index}`;
+    img.loading = 'lazy';
+    img.style.background = 'var(--surface2)';
+
+    const footer = document.createElement('div');
+    footer.className = 'image-card-footer';
+    footer.innerHTML = `
+      <span>Image ${index} · seed ${seed}</span>
+      <a href="${url}" target="_blank" class="download-btn">↗ Open</a>
+    `;
+
+    card.appendChild(img);
+    card.appendChild(footer);
+    grid.appendChild(card);
+  });
+
+  btn.disabled = false;
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================
+// IMAGE WORKFLOW: FILE UPLOAD
+// ============================================================
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) loadFile(file);
+}
+
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  const file = event.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadFile(file);
+}
+
+function handleDragOver(event) {
+  event.preventDefault();
+  document.getElementById('uploadZone').classList.add('drag-over');
+}
+
+function handleDragLeave() {
+  document.getElementById('uploadZone').classList.remove('drag-over');
+}
+
+function loadFile(file) {
+  if (file.size > 10 * 1024 * 1024) { alert('File too large. Max 10MB.'); return; }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    const base64 = dataUrl.split(',')[1];
+    uploadedImageBase64 = base64;
+    uploadedImageType = file.type;
+
+    const preview = document.getElementById('uploadPreview');
+    preview.src = dataUrl;
+    preview.style.display = 'block';
+
+    document.getElementById('analyzeBtn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============================================================
+// IMAGE WORKFLOW: ANALYZE IMAGE
+// ============================================================
+async function analyzeImage() {
+  if (!uploadedImageBase64) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  const loading = document.getElementById('analyzeLoading');
+
+  btn.disabled = true;
+  loading.style.display = 'flex';
+
+  document.getElementById('imageAnalysisCard').style.display = 'none';
+  document.getElementById('varStyleCard').style.display = 'none';
+  document.getElementById('variationsCard').style.display = 'none';
+
+  try {
+    const system = `You are an expert image analyst and AI art director. Analyze images and return ONLY valid JSON, no markdown or backticks:
+{
+  "main_subject": "string",
+  "setting": "string",
+  "mood": "string",
+  "color_palette": "string",
+  "style": "string (e.g. photographic, painterly, digital art, illustration)",
+  "lighting": "string",
+  "composition": "string",
+  "caption": "string - a vivid, detailed one-sentence caption for this image",
+  "variation_prompt": "string - a detailed text-to-image prompt to generate similar/variation images. Include subject, setting, style, lighting, mood, color palette, and quality modifiers. 2-3 sentences."
+}`;
+
+    const raw = await callClaude(system, 'Analyze this image thoroughly and generate a variation prompt.', uploadedImageBase64, uploadedImageType);
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    // Populate analysis grid
+    const grid = document.getElementById('analysisGrid');
+    const fields = [
+      { key: 'main_subject', label: 'Subject' },
+      { key: 'setting', label: 'Setting' },
+      { key: 'mood', label: 'Mood' },
+      { key: 'color_palette', label: 'Color Palette' },
+      { key: 'style', label: 'Visual Style' },
+      { key: 'lighting', label: 'Lighting' },
+      { key: 'composition', label: 'Composition' },
+    ];
+    grid.innerHTML = fields.map(f => `
+      <div class="analysis-item">
+        <div class="key">${f.label}</div>
+        <div class="val">${parsed[f.key] || 'N/A'}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('imageCaption').textContent = parsed.caption || '';
+    document.getElementById('variationPrompt').value = parsed.variation_prompt || '';
+
+    document.getElementById('imageAnalysisCard').style.display = 'block';
+    document.getElementById('varStyleCard').style.display = 'block';
+    document.getElementById('variationsCard').style.display = 'none';
+
+    document.getElementById('imageAnalysisCard').scrollIntoView({ behavior: 'smooth' });
+
+  } catch (e) {
+    alert('Analysis error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    loading.style.display = 'none';
+  }
+}
+
+// ============================================================
+// IMAGE WORKFLOW: GENERATE VARIATIONS
+// ============================================================
+async function generateVariations() {
+  const prompt = document.getElementById('variationPrompt').value.trim();
+  if (!prompt) return;
+
+  const btn = document.getElementById('varBtn');
+  const loading = document.getElementById('varLoading');
+  const grid = document.getElementById('variationGrid');
+
+  btn.disabled = true;
+  loading.style.display = 'flex';
+  grid.innerHTML = '';
+  document.getElementById('variationsCard').style.display = 'block';
+  document.getElementById('variationsCard').scrollIntoView({ behavior: 'smooth' });
+
+  const fullPrompt = `${prompt}, ${selectedVarStyle}, highly detailed, 8k`;
+
+  for (let i = 0; i < varCount; i++) {
+    const seed = Math.floor(Math.random() * 999999) + i * 31337;
+    const encodedPrompt = encodeURIComponent(fullPrompt);
+    const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?seed=${seed}&width=512&height=512&nologo=true&model=flux`;
+
+    const card = document.createElement('div');
+    card.className = 'image-card';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = `Variation ${i + 1}`;
+    img.loading = 'lazy';
+
+    const footer = document.createElement('div');
+    footer.className = 'image-card-footer';
+    footer.innerHTML = `
+      <span>Variation ${i + 1} · ${selectedVarStyle}</span>
+      <a href="${url}" target="_blank" class="download-btn">↗ Open</a>
+    `;
+
+    card.appendChild(img);
+    card.appendChild(footer);
+    grid.appendChild(card);
+  }
+
+  loading.style.display = 'none';
+  btn.disabled = false;
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = `
+    position:fixed; bottom:28px; right:28px; z-index:9999;
+    background: var(--accent3); color:#09090f;
+    padding:12px 20px; border-radius:12px;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:14px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.3);
+    animation: slideUp 0.3s ease;
+  `;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// Check API key on load
+window.addEventListener('load', () => {
+  if (!apiKey) {
+    setTimeout(() => {
+      document.getElementById('apiKeyInput').focus();
+    }, 500);
+  }
+});
+</script>
+
+</body>
+</html>
